@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>mossy trev</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300..800&display=swap"
+    />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Abril+Fatface&family=Archivo+Black&family=Bebas+Neue&family=DM+Serif+Display&family=Libre+Baskerville:wght@700&family=Oswald:wght@200..700&family=Playfair+Display:wght@400..900&family=Righteous&family=Roboto+Slab:wght@100..900&family=Rubik+Mono+One&family=Space+Mono:wght@400;700&family=Special+Elite&text=Trev&display=swap"
+    />
+    <style>
+      html {
+        background: #f4f3ef;
+      }
+      html[data-theme='dark'] {
+        background: #0e0e0e;
+        color-scheme: dark;
+      }
+      /* Critical loader styles: in dev the real stylesheet is injected by JS, so without these the
+         static loader markup renders unstyled until the module loads. */
+      body {
+        margin: 0;
+      }
+      #loader {
+        position: fixed;
+        inset: 0;
+        z-index: 50;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+        overflow: hidden;
+        padding: 1.5rem;
+        background: #0e0e0e;
+        color: #ededea;
+        font-family: 'Inter Tight', system-ui, sans-serif;
+      }
+      html.no-loader #loader {
+        display: none;
+      }
+      /* Set before first paint, cleared by Home once the article has landed (avoids a scrollbar flash). */
+      html.intro-lock {
+        overflow: hidden;
+      }
+    </style>
+    <script>
+      (function () {
+        try {
+          var t = localStorage.getItem('theme');
+          if (!t) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+          document.documentElement.dataset.theme = t;
+          if (sessionStorage.getItem('loader-seen'))
+            document.documentElement.classList.add('no-loader');
+        } catch (e) {}
+        if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
+          document.documentElement.classList.add('intro-lock');
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <div id="loader" role="status" aria-label="Loading">
+      <div>
+        <div class="loader-meta loader-status">
+          <span>Accessing case file No. <span class="loader-redact">001</span></span>
+        </div>
+        <div class="loader-count" aria-hidden="true"></div>
+      </div>
+    </div>
+    <script>
+      (function () {
+        var l = document.getElementById('loader');
+        l.addEventListener('animationend', function (e) {
+          if (e.animationName !== 'loader-lift') return;
+          try {
+            sessionStorage.setItem('loader-seen', '1');
+          } catch (x) {}
+          l.remove();
+        });
+      })();
+    </script>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

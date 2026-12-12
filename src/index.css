@@ -1,0 +1,241 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+:root {
+  --bg: #f4f3ef;
+  --fg: #111111;
+  --muted: #6b6a64;
+  --line: #cfcdc6;
+  --accent: #1ed760;
+  --paper: #e3e2dc;
+  --ink: #111111;
+}
+
+[data-theme='dark'] {
+  --bg: #0e0e0e;
+  --fg: #ededea;
+  --muted: #9a9992;
+  --line: #2a2a28;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-paper: var(--paper);
+  --color-ink: var(--ink);
+  --container-site: 2000px;
+  --font-sans: 'Inter Tight', system-ui, sans-serif;
+}
+
+@layer base {
+  html {
+    background: var(--bg);
+  }
+  body {
+    @apply bg-bg font-sans text-fg antialiased;
+  }
+  ::selection {
+    background: var(--accent);
+    color: #111111;
+  }
+}
+
+/* ---- Intro timing ----
+   The loader runs 2.5s (counter) + 0.35s hold + 0.8s curtain lift = 3.65s.
+   Page reveals start after it; --intro is 0s when the loader is skipped. */
+:root {
+  --intro: 3.65s;
+}
+html.no-loader {
+  --intro: 0s;
+}
+
+/* ---- Loader (static markup in index.html, pure CSS) ---- */
+@property --n {
+  syntax: '<integer>';
+  inherits: true;
+  initial-value: 0;
+}
+
+#loader {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  overflow: hidden;
+  padding: 1.5rem;
+  background: #0e0e0e;
+  color: #ededea;
+  animation:
+    loader-count 2.5s linear both,
+    loader-lift 0.8s cubic-bezier(0.65, 0, 0.35, 1) 2.85s forwards;
+}
+@media (min-width: 768px) {
+  #loader {
+    padding: 3rem;
+  }
+}
+html.no-loader #loader {
+  display: none;
+}
+
+.loader-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #9a9992;
+}
+.loader-status {
+  padding-bottom: 1.25rem;
+}
+.loader-redact {
+  position: relative;
+  display: inline-block;
+  color: #ededea;
+}
+.loader-redact::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #ededea;
+  transform-origin: right;
+  transform: scaleX(calc(1 - var(--n) / 100));
+}
+.loader-count {
+  margin: 1.75rem 0 0 -0.5rem;
+  font-size: clamp(120px, 28vw, 400px);
+  font-weight: 700;
+  line-height: 0.78;
+  letter-spacing: -0.06em;
+  font-variant-numeric: tabular-nums;
+  counter-reset: h round(down, calc(var(--n) / 100), 1) t
+    mod(round(down, calc(var(--n) / 10), 1), 10) u mod(var(--n), 10);
+}
+.loader-count::after {
+  content: counter(h) counter(t) counter(u);
+}
+
+/* Creeps to 90 over 2s (ease-in-out), then finishes to 100 in 0.5s (ease-out). */
+@keyframes loader-count {
+  0% {
+    --n: 0;
+    animation-timing-function: ease-in-out;
+  }
+  80% {
+    --n: 90;
+    animation-timing-function: ease-out;
+  }
+  100% {
+    --n: 100;
+  }
+}
+@keyframes loader-lift {
+  to {
+    transform: translateY(-100%);
+    visibility: hidden;
+  }
+}
+
+/* ---- Reveals (content is visible by default; the animation only holds the "from" state during the delay) ---- */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(50px);
+  }
+}
+.rise {
+  animation: rise 0.7s cubic-bezier(0.215, 0.61, 0.355, 1) backwards;
+}
+
+/* Font cycle: each character holds a font for 3s, stepping through 12 (--f0..--f11 are set per character from a random schedule).
+   The delay starts it after the article lands; all characters swap together. */
+.cycle {
+  animation: cycle 36s step-end infinite;
+  animation-delay: calc(var(--intro) + var(--cycle-at));
+}
+@keyframes cycle {
+  0% {
+    font-family: var(--f0);
+    font-weight: var(--w0);
+  }
+  8.3333% {
+    font-family: var(--f1);
+    font-weight: var(--w1);
+  }
+  16.6667% {
+    font-family: var(--f2);
+    font-weight: var(--w2);
+  }
+  25% {
+    font-family: var(--f3);
+    font-weight: var(--w3);
+  }
+  33.3333% {
+    font-family: var(--f4);
+    font-weight: var(--w4);
+  }
+  41.6667% {
+    font-family: var(--f5);
+    font-weight: var(--w5);
+  }
+  50% {
+    font-family: var(--f6);
+    font-weight: var(--w6);
+  }
+  58.3333% {
+    font-family: var(--f7);
+    font-weight: var(--w7);
+  }
+  66.6667% {
+    font-family: var(--f8);
+    font-weight: var(--w8);
+  }
+  75% {
+    font-family: var(--f9);
+    font-weight: var(--w9);
+  }
+  83.3333% {
+    font-family: var(--f10);
+    font-weight: var(--w10);
+  }
+  91.6667% {
+    font-family: var(--f11);
+    font-weight: var(--w11);
+  }
+  100% {
+    font-family: var(--f0);
+    font-weight: var(--w0);
+  }
+}
+
+/* Portrait: the browser animates the thumbnail into the enlarged figure (see Portrait.tsx). */
+::view-transition-group(*) {
+  animation-duration: 0.6s;
+  animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*) {
+    animation-duration: 0s;
+  }
+  .cycle {
+    animation: none;
+  }
+  :root {
+    --intro: 0s;
+  }
+  #loader {
+    display: none;
+  }
+  .rise {
+    animation: none;
+  }
+}
