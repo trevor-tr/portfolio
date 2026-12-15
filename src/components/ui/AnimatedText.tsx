@@ -1,4 +1,4 @@
-import { useMemo, type CSSProperties } from 'react';
+import { useId, useMemo, type CSSProperties } from 'react';
 
 type Props = {
   text: string;
@@ -61,6 +61,14 @@ const buildSchedule = (n: number) => {
   return schedule;
 };
 
+const CYCLE_STEP = 3; // seconds per font; must match the 36s `cycle` animation in index.css
+const SCATTER_HOLD = 0.8; // seconds between a font swap and the first snap back
+const SNAP_STAGGER = 0.15; // seconds between characters snapping back
+const SNAP_DURATION = 0.2;
+
+/** Random value of magnitude 2-3 with a random sign: scatter offset (px) / tilt (deg). */
+const jitter = () => (2 + Math.random()) * (Math.random() < 0.5 ? -1 : 1);
+
 /** Seconds from the start of the intro until the last of n characters has finished rising. */
 export const revealTime = (n: number, stagger = 0.06, duration = 0.7) =>
   (n - 1) * stagger + duration;
@@ -73,6 +81,35 @@ export function AnimatedText({ text, stagger = 0.06, duration = 0.7, cycleAfter 
   const chars = Array.from(text);
   const cycling = cycleAfter !== undefined;
   const schedule = useMemo(() => buildSchedule(chars.length), [chars.length]);
+  const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
+
+  // Right after every font swap the characters scatter, hold, then snap back one by one, before the
+  // next swap. One keyframe loop per character spans the whole font cycle, with a fresh random pose
+  // for each swap (a percentage-keyed loop can't express per-character timing in CSS).
+  const scatterCss = useMemo(() => {
+    const total = FONT_POOL.length * CYCLE_STEP;
+    const pct = (t: number) => `${((t / total) * 100).toFixed(4)}%`;
+    return chars
+      .map((_, i) => {
+        const frames = [`0% { transform: none; animation-timing-function: step-end; }`];
+        for (let k = 0; k < FONT_POOL.length; k++) {
+          const start = k * CYCLE_STEP;
+          const snap = start + SCATTER_HOLD + i * SNAP_STAGGER;
+          const pose = `translate(${jitter()}px, ${jitter()}px) rotate(${jitter()}deg)`;
+          frames.push(
+            `${pct(start)} { transform: ${pose}; animation-timing-function: step-end; }`,
+            `${pct(snap)} { transform: ${pose}; animation-timing-function: cubic-bezier(0.2, 0.9, 0.3, 1); }`,
+            `${pct(snap + SNAP_DURATION)} { transform: none; animation-timing-function: step-end; }`,
+          );
+        }
+        frames.push('100% { transform: none; }');
+        return `@keyframes scat-${uid}-${i} { ${frames.join(' ')} }`;
+      })
+      .join('\n');
+  }, [chars.length, uid]);
+  const scatterStyle = (i: number): CSSProperties => ({
+    animation: `scat-${uid}-${i} ${FONT_POOL.length * CYCLE_STEP}s linear infinite calc(var(--intro) + ${cycleAfter ?? 0}s)`,
+  });
 
   const cycleStyle = (i: number) => {
     const vars: Record<string, string> = {
@@ -99,13 +136,19 @@ export function AnimatedText({ text, stagger = 0.06, duration = 0.7, cycleAfter 
           }}
         >
           <span
-            className={cycling && char.trim() ? 'cycle' : undefined}
-            style={cycling ? cycleStyle(i) : undefined}
+            className="scatter inline-block"
+            style={cycling && char.trim() ? scatterStyle(i) : undefined}
           >
-            {char === ' ' ? ' ' : char}
+            <span
+              className={cycling && char.trim() ? 'cycle' : undefined}
+              style={cycling ? cycleStyle(i) : undefined}
+            >
+              {char === ' ' ? ' ' : char}
+            </span>
           </span>
         </span>
       ))}
+      {cycling && <style>{scatterCss}</style>}
       {cycling && (
         // Renders the text once in every font so they are downloaded before the first swap.
         <span aria-hidden="true" className="pointer-events-none fixed left-0 top-0 opacity-0">
