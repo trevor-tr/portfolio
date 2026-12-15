@@ -117,7 +117,8 @@ html.no-loader #loader {
   letter-spacing: -0.06em;
   font-variant-numeric: tabular-nums;
   counter-reset: h round(down, calc(var(--n) / 100), 1) t
-    mod(round(down, calc(var(--n) / 10), 1), 10) u mod(var(--n), 10);
+    mod(round(down, calc(var(--n) / 10), 1), 10) u
+    mod(round(down, var(--n), 1), 10);
 }
 .loader-count::after {
   content: counter(h) counter(t) counter(u);
